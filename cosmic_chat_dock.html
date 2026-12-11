@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pure-cosmos {
+      background: #000000;
+      color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    /* Main obsidian glass pill — deep matte graphite with crisp top rim */
+    .chat-pill {
+      position: relative;
+      background: linear-gradient(180deg, #121317 0%, #0d0e11 100%);
+      border-radius: 26px;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.96),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    /* Sharp gradient border: bright silver-white top rim fading down the sides */
+    .chat-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        180deg,
+        rgba(235, 244, 255, 0.42) 0%,
+        rgba(255, 255, 255, 0.16) 36%,
+        rgba(255, 255, 255, 0.10) 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Subtle cursor-responsive specular sheen overlaid on top of the border */
+    .chat-pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(
+        190px circle at var(--mx, 85%) var(--my, 20%),
+        rgba(255, 255, 255, 0.45),
+        transparent 68%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 4;
+      opacity: var(--hover-op, 0);
+      transition: opacity 0.25s ease;
+    }
+
+    .chat-pill:hover::after {
+      --hover-op: 1;
+    }
+
+    .popover-menu {
+      background: rgba(17, 18, 22, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.88);
+    }
+
+    .action-btn-idle {
+      background: #f3f4f6;
+      color: #111215;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+    .action-btn-idle:hover {
+      background: #ffffff;
+      transform: scale(1.04);
+    }
+
+    .action-btn-send {
+      background: #3377f6;
+      color: #ffffff;
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+    .action-btn-send:hover {
+      background: #4787ff;
+      transform: scale(1.04);
+    }
+    .action-btn-idle:active,
+    .action-btn-send:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .wave-bar { animation: wavePulse 0.7s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-transparent p-0 m-0 antialiased">
+  <div class="py-1 min-w-0">
+    <div id="stage" class="pure-cosmos relative rounded-2xl overflow-hidden border border-white/[0.08] px-3 sm:px-7 pt-4 pb-7 select-none">
+      <!-- Background Starfield + Falling Snow Canvas -->
+      <canvas id="snowBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[5]"></canvas>
+
+      <!-- Sky Space -->
+      <div class="relative z-10 h-[142px] flex flex-col justify-end items-center mb-2">
+        <div id="echoToast" class="hidden max-w-[700px] w-full rounded-2xl px-4 py-2.5 popover-menu mb-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p id="echoUser" class="text-xs sm:text-sm text-[#eceef2] truncate"></p>
+              <p id="echoMeta" class="text-xs text-[#8b929e] truncate mt-0.5"></p>
+            </div>
+            <button id="dismissEcho" class="text-xs text-[#6f7682] hover:text-[#eceef2] px-1.5 py-0.5 rounded hover:bg-white/5 shrink-0">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Chat Pill Container -->
+      <div class="relative z-20 w-full max-w-[720px] mx-auto">
+        <!-- Upward Popover -->
+        <div id="popover" class="hidden absolute bottom-[calc(100%+14px)] z-30 w-[250px] rounded-2xl p-1.5 popover-menu"></div>
+
+        <!-- Accumulated Snow Drift Ridge sitting right on the top rim of the pill -->
+        <canvas id="snowCapCanvas" class="absolute left-0 right-0 -top-[10px] w-full h-[16px] pointer-events-none z-20"></canvas>
+
+        <!-- Main Pill -->
+        <div id="chatPill" class="chat-pill px-4 sm:px-5 pt-3.5 pb-2.5 overflow-hidden">
+          <!-- Procedural HiDPI Crystalline Frosted-Ice Corner Texture -->
+          <canvas id="frostCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+
+          <!-- Optional attached file chip -->
+          <div id="attachedRow" class="hidden relative z-10 flex-wrap items-center gap-1.5 mb-1.5"></div>
+
+          <!-- Input -->
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask anything, @ to mention, / for actions"
+            class="relative z-10 w-full bg-transparent text-[14.5px] leading-6 text-[#eceef2] placeholder-[#787f8c] resize-none outline-none border-none p-0 max-h-[84px]"
+          ></textarea>
+
+          <!-- Bottom Bar -->
+          <div class="relative z-10 flex items-center justify-between gap-2 mt-2.5">
+            <!-- Left: + and Model -->
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button id="plusBtn" title="Add context or file" class="w-7 h-7 rounded-full flex items-center justify-center text-[#8e95a2] hover:text-[#eceef2] hover:bg-white/10 transition-colors shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+
+              <button id="modelBtn" class="inline-flex items-center gap-1.5 px-1.5 py-1 rounded-full hover:bg-white/[0.06] transition-colors min-w-0 text-xs">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L14.7 9.3L22 12L14.7 14.7L12 22L9.3 14.7L2 12L9.3 9.3L12 2Z" fill="url(#gStar)"/>
+                  <defs>
+                    <linearGradient id="gStar" x1="2" y1="2" x2="22" y2="22">
+                      <stop offset="0%" stop-color="#3b82f6"/>
+                      <stop offset="35%" stop-color="#22c55e"/>
+                      <stop offset="68%" stop-color="#eab308"/>
+                      <stop offset="100%" stop-color="#ec4899"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <span id="modelName" class="text-[#c5cbd4] font-normal truncate">Gemini 4 Hydrogen</span>
+                <span id="modelTier" class="text-[#787f8c] shrink-0 hidden sm:inline">High</span>
+                <svg class="w-3 h-3 text-[#787f8c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+
+            <!-- Right: Turbo, Mic, Dynamic Voice/Send Button -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button id="modeBtn" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full hover:bg-white/[0.06] text-xs text-[#8e95a2] hover:text-[#dce0e6] transition-colors">
+                <svg class="w-3.5 h-3.5 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                  <path d="M12 8v4M12 16h.01"/>
+                </svg>
+                <span id="modeLabel">Turbo</span>
+                <svg class="w-3 h-3 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+
+              <button id="micBtn" title="Voice input" class="w-7 h-7 rounded-full flex items-center justify-center text-[#8e95a2] hover:text-[#eceef2] hover:bg-white/10 transition-colors">
+                <svg id="micIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <rect x="9" y="2" width="6" height="11" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>
+                </svg>
+                <div id="micWave" class="hidden items-center gap-0.5 h-3.5">
+                  <span class="w-0.5 h-3 rounded-full bg-rose-400 wave-bar"></span>
+                  <span class="w-0.5 h-3.5 rounded-full bg-rose-400 wave-bar" style="animation-delay:0.15s"></span>
+                  <span class="w-0.5 h-2.5 rounded-full bg-rose-400 wave-bar" style="animation-delay:0.3s"></span>
+                </div>
+              </button>
+
+              <!-- White Live-Wave Circle when empty, Electric Blue Arrow Circle when typing -->
+              <button id="actionBtn" title="Live voice / Send" class="action-btn-idle w-8 h-8 rounded-full flex items-center justify-center">
+                <svg id="idleIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                  <rect x="5" y="9.5" width="2.2" height="5" rx="1.1" fill="currentColor"/>
+                  <rect x="9" y="6" width="2.2" height="12" rx="1.1" fill="currentColor"/>
+                  <rect x="13" y="8" width="2.2" height="8" rx="1.1" fill="currentColor"/>
+                  <rect x="17" y="10.5" width="2.2" height="3.5" rx="1.1" fill="currentColor"/>
+                  <path d="M18.2 3.5L18.8 5.2L20.5 5.8L18.8 6.4L18.2 8.1L17.6 6.4L15.9 5.8L17.6 5.2Z" fill="currentColor"/>
+                </svg>
+                <svg id="sendIcon" class="hidden w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Foreground Falling Snowflakes drifting delicately over the edges -->
+      <canvas id="snowFgCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[25]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const pill = document.getElementById("chatPill");
+    const bgCanvas = document.getElementById("snowBgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const fgCanvas = document.getElementById("snowFgCanvas");
+    const fgCtx = fgCanvas.getContext("2d");
+    const capCanvas = document.getElementById("snowCapCanvas");
+    const capCtx = capCanvas.getContext("2d");
+    const frostCanvas = document.getElementById("frostCanvas");
+    const frostCtx = frostCanvas.getContext("2d");
+
+    const input = document.getElementById("promptInput");
+    const popover = document.getElementById("popover");
+    const echoToast = document.getElementById("echoToast");
+    const echoUser = document.getElementById("echoUser");
+    const echoMeta = document.getElementById("echoMeta");
+    const attachedRow = document.getElementById("attachedRow");
+    const actionBtn = document.getElementById("actionBtn");
+    const idleIcon = document.getElementById("idleIcon");
+    const sendIcon = document.getElementById("sendIcon");
+
+    const state = {
+      model: "Gemini 4 Hydrogen",
+      tier: "High",
+      mode: "Turbo",
+      activePopover: null,
+      micActive: false,
+      attachment: null
+    };
+
+    function mulberry32(seed) {
+      return function() {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // 1. Organic Snow Drift Cap resting on the top rim of the pill
+    function drawSnowCap() {
+      const w = pill.clientWidth;
+      if (!w) return;
+      const h = 16;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      capCanvas.width = w * dpr;
+      capCanvas.height = h * dpr;
+      capCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      capCtx.clearRect(0, 0, w, h);
+
+      const baseY = 10.2;
+      const radius = 26;
+      const startX = 12;
+      const endX = w - 12;
+
+      const cornerDrop = (x) => {
+        if (x < radius) {
+          const dx = radius - x;
+          return radius - Math.sqrt(Math.max(0, radius * radius - dx * dx));
+        }
+        if (x > w - radius) {
+          const dx = x - (w - radius);
+          return radius - Math.sqrt(Math.max(0, radius * radius - dx * dx));
+        }
+        return 0;
+      };
+
+      capCtx.beginPath();
+      capCtx.moveTo(startX, baseY + cornerDrop(startX));
+
+      for (let x = startX; x <= endX; x += 2) {
+        const leftT = Math.min(1, (x - startX) / 22);
+        const rightT = Math.min(1, (endX - x) / 22);
+        const shoulder = Math.sin(Math.min(leftT, rightT) * Math.PI * 0.5);
+
+        const n =
+          Math.sin(x * 0.045) * 1.1 +
+          Math.sin(x * 0.13 + 1.4) * 0.75 +
+          Math.sin(x * 0.31 + 0.7) * 0.55 +
+          Math.cos(x * 0.62) * 0.32;
+
+        const driftH = Math.max(0.6, (3.8 + n) * shoulder);
+        const yBot = baseY + cornerDrop(x);
+        capCtx.lineTo(x, yBot - driftH);
+      }
+
+      for (let x = endX; x >= startX; x -= 4) {
+        capCtx.lineTo(x, baseY + cornerDrop(x) + 0.8);
+      }
+      capCtx.closePath();
+
+      // Snow crest to cool icy-blue bottom shadow gradient
+      const grad = capCtx.createLinearGradient(0, 2, 0, baseY + 1);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.55, "#eaf2fc");
+      grad.addColorStop(0.85, "#bfd4ec");
+      grad.addColorStop(1, "rgba(145, 175, 210, 0.72)");
+      capCtx.fillStyle = grad;
+      capCtx.fill();
+    }
+
+    // 2. Procedural HiDPI Frosted-Ice Corner Texture inside the pill
+    function drawFrostTexture() {
+      const w = pill.clientWidth;
+      const h = pill.clientHeight;
+      if (!w || !h) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      frostCanvas.width = w * dpr;
+      frostCanvas.height = h * dpr;
+      frostCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      frostCtx.clearRect(0, 0, w, h);
+
+      const rand = mulberry32(7331);
+
+      const lgL = frostCtx.createRadialGradient(0, h * 0.45, 2, 0, h * 0.45, 92);
+      lgL.addColorStop(0, "rgba(218, 228, 244, 0.12)");
+      lgL.addColorStop(0.55, "rgba(210, 220, 235, 0.035)");
+      lgL.addColorStop(1, "rgba(210, 220, 235, 0)");
+      frostCtx.fillStyle = lgL;
+      frostCtx.fillRect(0, 0, 110, h);
+
+      const lgR = frostCtx.createRadialGradient(w, h * 0.42, 2, w, h * 0.42, 132);
+      lgR.addColorStop(0, "rgba(232, 240, 255, 0.24)");
+      lgR.addColorStop(0.5, "rgba(215, 226, 244, 0.075)");
+      lgR.addColorStop(1, "rgba(215, 226, 244, 0)");
+      frostCtx.fillStyle = lgR;
+      frostCtx.fillRect(w - 150, 0, 150, h);
+
+      const grainCount = Math.floor(w * 3.6);
+      for (let i = 0; i < grainCount; i++) {
+        const zone = rand();
+        let x, y, falloff;
+
+        if (zone < 0.30) {
+          const dist = Math.pow(rand(), 1.9) * 84;
+          x = dist;
+          y = rand() * h;
+          falloff = Math.pow(1 - dist / 84, 1.5) * 0.85;
+        } else if (zone < 0.88) {
+          const dist = Math.pow(rand(), 1.7) * 126;
+          x = w - dist;
+          y = rand() * h;
+          falloff = Math.pow(1 - dist / 126, 1.35) * 1.18;
+        } else {
+          x = rand() * w;
+          y = Math.pow(rand(), 2.2) * 7;
+          falloff = (1 - y / 7) * 0.45;
+        }
+
+        const alpha = (0.04 + rand() * 0.25) * falloff;
+        const size = rand() < 0.82 ? 0.9 : 1.4;
+        frostCtx.fillStyle = `rgba(235, 242, 255, ${alpha.toFixed(3)})`;
+        frostCtx.fillRect(x, y, size, size);
+      }
+
+      const drawNeedles = (count, isRight) => {
+        for (let i = 0; i < count; i++) {
+          const dist = Math.pow(rand(), 1.6) * (isRight ? 108 : 66);
+          const x = isRight ? w - dist : dist;
+          const y = rand() * h;
+          const len = 3 + rand() * 13;
+          const angle = (rand() - 0.5) * Math.PI * 0.9 + (isRight ? Math.PI : 0);
+          const falloff = 1 - dist / (isRight ? 108 : 66);
+          const alpha = (0.05 + rand() * 0.17) * falloff * (isRight ? 1.2 : 0.8);
+
+          frostCtx.beginPath();
+          frostCtx.moveTo(x, y);
+          frostCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+          frostCtx.strokeStyle = `rgba(235, 243, 255, ${alpha.toFixed(3)})`;
+          frostCtx.lineWidth = 0.55 + rand() * 0.35;
+          frostCtx.stroke();
+        }
+      };
+
+      drawNeedles(90, false);
+      drawNeedles(175, true);
+    }
+
+    // 3. Dual-Layer Falling Snow + Subtle Twinkling Stars
+    let bgFlakes = [];
+    let fgFlakes = [];
+    let stars = [];
+    let stageW = 0;
+    let stageH = 0;
+
+    function initParticles(w, h) {
+      stageW = w;
+      stageH = h;
+
+      const starCount = Math.max(24, Math.floor((w * h) / 7000));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * (h * 0.72),
+        r: Math.random() * 0.95 + 0.35,
+        base: Math.random() * 0.36 + 0.12,
+        phase: Math.random() * Math.PI * 2,
+        spd: Math.random() * 0.014 + 0.004
+      }));
+
+      const bgCount = Math.max(46, Math.floor((w * h) / 3600));
+      bgFlakes = Array.from({ length: bgCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.1 + 0.5,
+        vy: Math.random() * 6 + 6,        // calm 6-12 px/sec
+        vx: (Math.random() - 0.5) * 3,    // gentle drift px/sec
+        swayAmp: Math.random() * 5 + 2,   // subtle horizontal breeze px/sec
+        swaySpd: Math.random() * 0.6 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.52 + 0.25
+      }));
+
+      const fgCount = Math.max(14, Math.floor(w / 48));
+      fgFlakes = Array.from({ length: fgCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 0.95 + 0.7,
+        vy: Math.random() * 7 + 8,        // calm 8-15 px/sec
+        vx: (Math.random() - 0.5) * 3.5,
+        swayAmp: Math.random() * 6 + 2.5,
+        swaySpd: Math.random() * 0.65 + 0.35,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.42 + 0.32
+      }));
+    }
+
+    function resizeAll() {
+      const r = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      [bgCanvas, fgCanvas].forEach((c) => {
+        c.width = r.width * dpr;
+        c.height = r.height * dpr;
+      });
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      initParticles(r.width, r.height);
+      drawSnowCap();
+      drawFrostTexture();
+    }
+
+    function stepSnow(flakes, context, pillRect, stageRect, isFg, dt) {
+      for (const f of flakes) {
+        f.phase += f.swaySpd * dt;
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(f.phase) * f.swayAmp) * dt;
+
+        if (f.x < -4) f.x = stageW + 4;
+        if (f.x > stageW + 4) f.x = -4;
+
+        // If a background flake lands on the snow drift ridge, gently respawn at the top
+        if (!isFg && pillRect && stageRect) {
+          const pillTop = pillRect.top - stageRect.top - 3;
+          const pillLeft = pillRect.left - stageRect.left + 16;
+          const pillRight = pillRect.right - stageRect.left - 16;
+          if (f.y >= pillTop && f.y <= pillTop + 6 && f.x >= pillLeft && f.x <= pillRight) {
+            f.y = -4;
+            f.x = Math.random() * stageW;
+          }
+        }
+
+        if (f.y > stageH + 4) {
+          f.y = -4;
+          f.x = Math.random() * stageW;
+        }
+
+        context.beginPath();
+        context.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        context.fillStyle = `rgba(244, 248, 255, ${f.alpha.toFixed(3)})`;
+        context.fill();
+      }
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      bgCtx.clearRect(0, 0, stageW, stageH);
+      fgCtx.clearRect(0, 0, stageW, stageH);
+
+      // Subtle background stars
+      for (const s of stars) {
+        s.phase += s.spd * dt * 60;
+        const a = s.base * (0.45 + 0.55 * Math.sin(s.phase));
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(232, 236, 244, ${a.toFixed(3)})`;
+        bgCtx.fill();
+      }
+
+      const stageRect = stage.getBoundingClientRect();
+      const pillRect = pill.getBoundingClientRect();
+
+      stepSnow(bgFlakes, bgCtx, pillRect, stageRect, false, dt);
+      stepSnow(fgFlakes, fgCtx, pillRect, stageRect, true, dt);
+
+      requestAnimationFrame(animate);
+    }
+
+    resizeAll();
+    requestAnimationFrame(animate);
+    window.addEventListener("resize", resizeAll);
+
+    // Pointer-follow catchlight on bezel
+    pill.addEventListener("pointermove", (e) => {
+      const r = pill.getBoundingClientRect();
+      pill.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      pill.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+
+    function syncInputUI() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 84) + "px";
+
+      const hasContent = input.value.trim().length > 0 || Boolean(state.attachment);
+      actionBtn.classList.toggle("action-btn-send", hasContent);
+      actionBtn.classList.toggle("action-btn-idle", !hasContent);
+      idleIcon.classList.toggle("hidden", hasContent);
+      sendIcon.classList.toggle("hidden", !hasContent);
+      drawFrostTexture();
+    }
+    input.addEventListener("input", syncInputUI);
+
+    function closePopover() {
+      popover.classList.add("hidden");
+      state.activePopover = null;
+    }
+
+    function openPopover(key, align, items) {
+      if (state.activePopover === key) return closePopover();
+      state.activePopover = key;
+      popover.style.left = align.left ?? "auto";
+      popover.style.right = align.right ?? "auto";
+      popover.innerHTML = items.map((item, i) => `
+        <button data-idx="${i}" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-white/10 transition-colors flex items-center justify-between gap-2 text-xs">
+          <span class="text-[#eceef2] truncate">${item.label}</span>
+          <span class="text-[#7c8390] shrink-0">${item.sub || ""}</span>
+        </button>
+      `).join("");
+      popover.querySelectorAll("[data-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          items[Number(btn.dataset.idx)].onSelect();
+          closePopover();
+        });
+      });
+      popover.classList.remove("hidden");
+    }
+
+    document.getElementById("modelBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPopover("model", { left: "12px" }, [
+        { label: "Gemini 4 Hydrogen", sub: "High", onSelect: () => setModel("Gemini 4 Hydrogen", "High") },
+        { label: "Gemini 4 Hydrogen", sub: "Medium", onSelect: () => setModel("Gemini 4 Hydrogen", "Medium") },
+        { label: "Gemini 4 Flash", sub: "Fast", onSelect: () => setModel("Gemini 4 Flash", "Fast") },
+        { label: "Gemini 4 Pro", sub: "Deep", onSelect: () => setModel("Gemini 4 Pro", "Deep") }
+      ]);
+    });
+
+    document.getElementById("modeBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPopover("mode", { right: "12px" }, [
+        { label: "Turbo", sub: "Fast", onSelect: () => setMode("Turbo") },
+        { label: "Standard", sub: "Balanced", onSelect: () => setMode("Standard") },
+        { label: "Deep", sub: "Thorough", onSelect: () => setMode("Deep") }
+      ]);
+    });
+
+    document.getElementById("plusBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPopover("plus", { left: "8px" }, [
+        { label: "Attach chart_view.png", sub: "Image", onSelect: () => attachFile("chart_view.png") },
+        { label: "Attach strategy.py", sub: "File", onSelect: () => attachFile("strategy.py") },
+        { label: "Insert /plan command", sub: "Slash", onSelect: () => { input.value = "/plan "; syncInputUI(); input.focus(); } }
+      ]);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!popover.contains(e.target)) closePopover();
+    });
+
+    function setModel(n, t) {
+      state.model = n;
+      state.tier = t;
+      document.getElementById("modelName").textContent = n;
+      document.getElementById("modelTier").textContent = t;
+    }
+    function setMode(m) {
+      state.mode = m;
+      document.getElementById("modeLabel").textContent = m;
+    }
+
+    function attachFile(name) {
+      state.attachment = name;
+      attachedRow.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.08] border border-white/10 text-xs text-[#dce0e6]">
+          <span>${name}</span>
+          <button id="rmFile" class="text-[#8e95a2] hover:text-white">✕</button>
+        </span>`;
+      attachedRow.classList.remove("hidden");
+      attachedRow.classList.add("flex");
+      syncInputUI();
+      document.getElementById("rmFile").addEventListener("click", () => {
+        state.attachment = null;
+        attachedRow.classList.add("hidden");
+        attachedRow.classList.remove("flex");
+        syncInputUI();
+      });
+    }
+
+    let micTimer = null;
+    function toggleVoiceDemo() {
+      state.micActive = !state.micActive;
+      document.getElementById("micIcon").classList.toggle("hidden", state.micActive);
+      const wave = document.getElementById("micWave");
+      wave.classList.toggle("hidden", !state.micActive);
+      wave.classList.toggle("flex", state.micActive);
+
+      if (state.micActive) {
+        const words = "winter frost and falling snow".split(" ");
+        let i = 0;
+        input.value = "";
+        syncInputUI();
+        micTimer = setInterval(() => {
+          if (!state.micActive || i >= words.length) {
+            clearInterval(micTimer);
+            state.micActive = false;
+            document.getElementById("micIcon").classList.remove("hidden");
+            wave.classList.add("hidden");
+            wave.classList.remove("flex");
+            return;
+          }
+          input.value += (i === 0 ? "" : " ") + words[i++];
+          syncInputUI();
+        }, 180);
+      } else {
+        clearInterval(micTimer);
+      }
+    }
+
+    document.getElementById("micBtn").addEventListener("click", toggleVoiceDemo);
+
+    function submit() {
+      const txt = input.value.trim();
+      if (!txt && !state.attachment) {
+        toggleVoiceDemo();
+        return;
+      }
+      echoUser.textContent = txt || `Attached ${state.attachment}`;
+      echoMeta.textContent = `${state.model} ${state.tier} · ${state.mode}`;
+      echoToast.classList.remove("hidden");
+      input.value = "";
+      syncInputUI();
+    }
+
+    actionBtn.addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submit();
+      }
+    });
+    document.getElementById("dismissEcho").addEventListener("click", () => {
+      echoToast.classList.add("hidden");
+    });
+  </script>
+</body>
+</html>

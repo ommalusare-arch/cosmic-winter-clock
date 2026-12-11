@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Winter — Live Clock Wallpaper</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      user-select: none;
+    }
+
+    body.cursor-hidden,
+    body.cursor-hidden * {
+      cursor: none !important;
+    }
+
+    #wallpaper {
+      position: fixed;
+      inset: 0;
+      --bg-glow: rgba(28, 44, 72, 0.16);
+      --bg-base: #000000;
+      --aurora-1: rgba(56, 189, 248, 0.13);
+      --aurora-2: rgba(99, 102, 241, 0.12);
+      --aurora-3: rgba(45, 212, 191, 0.08);
+      --pill-top: rgba(19, 20, 25, 0.94);
+      --pill-bot: rgba(12, 13, 17, 0.96);
+      --rim-top: rgba(235, 244, 255, 0.42);
+      --dot-color: #60a5fa;
+      --dot-glow: rgba(96, 165, 250, 0.85);
+      background:
+        radial-gradient(65% 50% at 50% 88%, var(--bg-glow), transparent 72%),
+        var(--bg-base);
+      transition: background 0.6s ease;
+    }
+
+    #wallpaper[data-theme="aurora"] {
+      --bg-glow: rgba(14, 165, 233, 0.18);
+      --bg-base: #02050d;
+      --aurora-1: rgba(34, 211, 238, 0.22);
+      --aurora-2: rgba(139, 92, 246, 0.18);
+      --aurora-3: rgba(16, 185, 129, 0.14);
+      --pill-top: rgba(13, 21, 36, 0.92);
+      --pill-bot: rgba(8, 13, 24, 0.96);
+      --rim-top: rgba(165, 243, 252, 0.52);
+      --dot-color: #38bdf8;
+      --dot-glow: rgba(56, 189, 248, 0.9);
+    }
+
+    #wallpaper[data-theme="rose"] {
+      --bg-glow: rgba(190, 24, 93, 0.15);
+      --bg-base: #070309;
+      --aurora-1: rgba(244, 114, 182, 0.18);
+      --aurora-2: rgba(139, 92, 246, 0.15);
+      --aurora-3: rgba(251, 113, 133, 0.11);
+      --pill-top: rgba(28, 16, 28, 0.92);
+      --pill-bot: rgba(16, 9, 17, 0.96);
+      --rim-top: rgba(251, 207, 232, 0.46);
+      --dot-color: #f472b6;
+      --dot-glow: rgba(244, 114, 182, 0.9);
+    }
+
+    #wallpaper[data-theme="emerald"] {
+      --bg-glow: rgba(16, 185, 129, 0.16);
+      --bg-base: #020806;
+      --aurora-1: rgba(16, 185, 129, 0.20);
+      --aurora-2: rgba(6, 182, 212, 0.14);
+      --aurora-3: rgba(52, 211, 153, 0.12);
+      --pill-top: rgba(12, 24, 20, 0.92);
+      --pill-bot: rgba(7, 15, 12, 0.96);
+      --rim-top: rgba(167, 243, 208, 0.48);
+      --dot-color: #34d399;
+      --dot-glow: rgba(52, 211, 153, 0.9);
+    }
+
+    #wallpaper[data-theme="aurora-flow"] {
+      --bg-glow: rgba(45, 212, 191, 0.14);
+      --bg-base: #010205;
+      --aurora-1: rgba(34, 211, 238, 0.25);
+      --aurora-2: rgba(168, 85, 247, 0.22);
+      --aurora-3: rgba(16, 185, 129, 0.20);
+      --pill-top: rgba(17, 19, 25, 0.93);
+      --pill-bot: rgba(10, 12, 16, 0.96);
+      --rim-top: rgba(226, 244, 255, 0.46);
+      --dot-color: #38bdf8;
+      --dot-glow: rgba(56, 189, 248, 0.9);
+    }
+
+    #wallpaper[data-theme="aurora-flow"] #auroraLayer {
+      opacity: 0.35;
+      animation:
+        auroraDrift 20s ease-in-out infinite alternate,
+        auroraHue 22s linear infinite;
+    }
+
+    #wallpaper[data-theme="amber"] {
+      --bg-glow: rgba(245, 158, 11, 0.14);
+      --bg-base: #080503;
+      --aurora-1: rgba(251, 191, 36, 0.16);
+      --aurora-2: rgba(244, 63, 94, 0.11);
+      --aurora-3: rgba(245, 158, 11, 0.10);
+      --pill-top: rgba(26, 19, 14, 0.93);
+      --pill-bot: rgba(15, 11, 8, 0.96);
+      --rim-top: rgba(253, 230, 138, 0.48);
+      --dot-color: #fbbf24;
+      --dot-glow: rgba(251, 191, 36, 0.9);
+    }
+
+    /* Subtle breathing Northern Lights veil high in the sky */
+    #auroraLayer {
+      position: fixed;
+      inset: -10% -15% 35% -15%;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.72;
+      filter: blur(52px);
+      transition: opacity 0.6s ease, background 0.6s ease;
+      background:
+        radial-gradient(45% 55% at 28% 35%, var(--aurora-1), transparent 70%),
+        radial-gradient(48% 58% at 68% 28%, var(--aurora-2), transparent 72%),
+        radial-gradient(38% 45% at 50% 45%, var(--aurora-3), transparent 70%);
+      animation: auroraDrift 22s ease-in-out infinite alternate;
+    }
+    #auroraLayer.off { opacity: 0; }
+
+    @keyframes auroraDrift {
+      0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+      50% { transform: translate3d(2.5%, 2%, 0) scale(1.06); }
+      100% { transform: translate3d(-1.5%, 3%, 0) scale(1.02); }
+    }
+
+    @keyframes auroraHue {
+      0% { filter: blur(54px) hue-rotate(0deg); }
+      100% { filter: blur(54px) hue-rotate(360deg); }
+    }
+
+    canvas.layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #centerWrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .clock-shell {
+      position: relative;
+      width: min(540px, 100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .clock-hidden {
+      opacity: 0;
+      transform: scale(0.97) translateY(8px);
+      pointer-events: none !important;
+    }
+
+    #snowCapCanvas {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -10px;
+      width: 100%;
+      height: 16px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Frosted Obsidian Time & Date Pill */
+    .time-pill {
+      position: relative;
+      background: linear-gradient(180deg, var(--pill-top) 0%, var(--pill-bot) 100%);
+      border-radius: 28px;
+      padding: 28px 36px 24px;
+      overflow: hidden;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow:
+        0 26px 68px rgba(0, 0, 0, 0.96),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 0.25s ease, background 0.5s ease;
+    }
+
+    .time-pill:active {
+      transform: scale(0.992);
+    }
+
+    .time-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        180deg,
+        var(--rim-top) 0%,
+        rgba(255, 255, 255, 0.16) 36%,
+        rgba(255, 255, 255, 0.10) 100%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .time-pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(
+        220px circle at var(--mx, 85%) var(--my, 20%),
+        rgba(255, 255, 255, 0.50),
+        transparent 68%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 4;
+      opacity: var(--hover-op, 0);
+      transition: opacity 0.25s ease;
+    }
+    .time-pill:hover::after { --hover-op: 1; }
+
+    #frostCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .clock-content {
+      position: relative;
+      z-index: 10;
+    }
+
+    .clock-time-row {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .clock-time {
+      font-size: clamp(54px, 8.5vw, 88px);
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1;
+      color: #f3f6fc;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.75);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-secs {
+      font-size: clamp(20px, 2.8vw, 30px);
+      font-weight: 300;
+      color: rgba(176, 194, 222, 0.65);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-ampm {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      color: rgba(176, 194, 222, 0.62);
+      margin-left: 2px;
+    }
+
+    .clock-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #9aa3b2;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #7c8594;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--dot-color);
+      box-shadow: 0 0 8px var(--dot-glow);
+      animation: livePulse 2s ease-in-out infinite;
+    }
+
+    #themeToast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 50;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 18, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #dbe4f3;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #themeToast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* Auto-hiding Wallpaper HUD */
+    #hud {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(16, 17, 21, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(16px);
+      font-size: 12px;
+      color: #9aa2b0;
+      opacity: 0.16;
+      transition: opacity 0.35s ease;
+    }
+    #hud:hover, body.hud-active #hud { opacity: 1; }
+
+    .hud-btn {
+      border: none;
+      background: transparent;
+      color: #8f96a3;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .hud-btn:hover { color: #eceef2; background: rgba(255, 255, 255, 0.08); }
+    .hud-btn.active { color: #ffffff; background: rgba(255, 255, 255, 0.14); }
+    .hud-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.10); margin: 0 2px; }
+
+    @media (max-width: 640px) {
+      .time-pill { padding: 22px 20px 18px; }
+      #hud { left: 12px; right: 12px; justify-content: center; border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wallpaper">
+    <div id="auroraLayer"></div>
+    <canvas id="bgCanvas" class="layer" style="z-index: 5;"></canvas>
+
+    <div id="centerWrap">
+      <div id="clockShell" class="clock-shell" title="Click to toggle 24h / 12h format">
+        <canvas id="snowCapCanvas"></canvas>
+        <div id="timePill" class="time-pill">
+          <canvas id="frostCanvas"></canvas>
+          <div class="clock-content">
+            <div class="clock-time-row">
+              <span id="clockHM" class="clock-time">00:00</span>
+              <span id="clockSec" class="clock-secs">:00</span>
+              <span id="clockAmPm" class="clock-ampm"></span>
+            </div>
+            <div class="clock-meta">
+              <span class="live-indicator">
+                <span class="live-dot"></span>
+                <span id="formatTag">24H</span>
+              </span>
+              <span style="opacity:0.35;">·</span>
+              <span id="clockDate">LOADING DATE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="fgCanvas" class="layer" style="z-index: 25;"></canvas>
+    <div id="themeToast"></div>
+
+    <!-- Discreet Chrome Fullscreen HUD -->
+    <div id="hud">
+      <button class="hud-btn active" data-view="clock">Clock Pill</button>
+      <button class="hud-btn" data-view="sky">Pure Sky</button>
+      <span class="hud-sep"></span>
+      <button class="hud-btn active" id="auroraToggle">Aurora: On</button>
+      <button class="hud-btn" id="soundToggle">Wind Audio: Off</button>
+      <button class="hud-btn" id="fsBtn" title="Toggle Chrome Fullscreen (F11)">⛶ Fullscreen</button>
+      <button class="hud-btn" id="dlBtn" title="Download standalone HTML file">⬇ Save HTML</button>
+    </div>
+  </div>
+
+  <script>
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const fgCanvas = document.getElementById("fgCanvas");
+    const fgCtx = fgCanvas.getContext("2d");
+    const capCanvas = document.getElementById("snowCapCanvas");
+    const capCtx = capCanvas.getContext("2d");
+    const frostCanvas = document.getElementById("frostCanvas");
+    const frostCtx = frostCanvas.getContext("2d");
+    const auroraLayer = document.getElementById("auroraLayer");
+
+    const clockShell = document.getElementById("clockShell");
+    const timePill = document.getElementById("timePill");
+    const formatTag = document.getElementById("formatTag");
+
+    let W = 0, H = 0;
+    let use24Hour = true;
+    let viewMode = "clock";
+    let auroraOn = true;
+    const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
+
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // 1. Live 1-second Clock & Date
+    function updateClock() {
+      const now = new Date();
+      let h = now.getHours();
+      const m = String(now.getMinutes()).padStart(2, "0");
+      const s = String(now.getSeconds()).padStart(2, "0");
+      let ampm = "";
+      if (!use24Hour) {
+        ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+      }
+      const hh = String(h).padStart(2, "0");
+
+      document.getElementById("clockHM").textContent = `${hh}:${m}`;
+      document.getElementById("clockSec").textContent = `:${s}`;
+      document.getElementById("clockAmPm").textContent = ampm;
+      formatTag.textContent = use24Hour ? "24H" : "12H";
+
+      const longDate = now.toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+      document.getElementById("clockDate").textContent = longDate;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    const wallpaperEl = document.getElementById("wallpaper");
+    const themeToast = document.getElementById("themeToast");
+    const THEMES = [
+      { id: "aurora-flow", label: "Aurora Flow", flakeRgb: "234, 246, 255", lineRgb: "165, 220, 255" },
+      { id: "obsidian", label: "Obsidian Snow", flakeRgb: "244, 248, 255", lineRgb: "175, 210, 255" },
+      { id: "aurora", label: "Arctic Aurora", flakeRgb: "214, 246, 255", lineRgb: "125, 211, 252" },
+      { id: "rose", label: "Midnight Rose", flakeRgb: "255, 232, 244", lineRgb: "244, 164, 210" },
+      { id: "emerald", label: "Emerald Mist", flakeRgb: "218, 252, 238", lineRgb: "110, 231, 183" },
+      { id: "amber", label: "Solar Amber", flakeRgb: "255, 244, 218", lineRgb: "251, 191, 110" }
+    ];
+    let themeIdx = Math.max(0, THEMES.findIndex((t) => t.id === (localStorage.getItem("cosmic_theme") || "aurora-flow")));
+    let toastTimer = null;
+
+    function applyTheme(idx, showNotice = false) {
+      themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+      const t = THEMES[themeIdx];
+      wallpaperEl.setAttribute("data-theme", t.id);
+      try { localStorage.setItem("cosmic_theme", t.id); } catch {}
+      if (showNotice) {
+        themeToast.textContent = t.label;
+        themeToast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => themeToast.classList.remove("show"), 1300);
+      }
+    }
+    applyTheme(themeIdx, false);
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "cosmic_theme" && e.newValue) {
+        const idx = THEMES.findIndex((t) => t.id === e.newValue);
+        if (idx >= 0) applyTheme(idx, false);
+      }
+    });
+
+    const isLocked = new URLSearchParams(window.location.search).get("locked") === "1";
+    document.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (((e.altKey && !e.ctrlKey) || (e.ctrlKey && !e.altKey)) && !e.shiftKey && !e.metaKey && k === "n") {
+        e.preventDefault();
+        applyTheme(themeIdx + 1, true);
+        return;
+      }
+      if (!isLocked) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && k === "c") {
+        e.preventDefault();
+        try { navigator.sendBeacon("/exit"); } catch {}
+        fetch("/exit", { method: "POST", keepalive: true }).catch(() => {});
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && ["s", "u", "p", "o", "t", "w", "l", "k"].includes(k)) {
+        e.preventDefault();
+      }
+      if (e.key === "F12" || e.key === "F5" || ((e.ctrlKey || e.metaKey) && k === "r")) {
+        e.preventDefault();
+      }
+    });
+
+    if (isLocked) {
+      document.getElementById("hud").style.display = "none";
+      clockShell.style.cursor = "default";
+      clockShell.removeAttribute("title");
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+
+    clockShell.addEventListener("click", () => {
+      if (isLocked) return;
+      use24Hour = !use24Hour;
+      updateClock();
+    });
+
+    // 2. Organic Snow Drift Cap on top of the Time Pill
+    function drawSnowCap() {
+      const w = timePill.clientWidth;
+      if (!w) return;
+      const h = 16;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      capCanvas.width = w * dpr;
+      capCanvas.height = h * dpr;
+      capCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      capCtx.clearRect(0, 0, w, h);
+
+      const baseY = 10.2;
+      const radius = 28;
+      const startX = 14;
+      const endX = w - 14;
+
+      const cornerDrop = (x) => {
+        if (x < radius) {
+          const dx = radius - x;
+          return radius - Math.sqrt(Math.max(0, radius * radius - dx * dx));
+        }
+        if (x > w - radius) {
+          const dx = x - (w - radius);
+          return radius - Math.sqrt(Math.max(0, radius * radius - dx * dx));
+        }
+        return 0;
+      };
+
+      capCtx.beginPath();
+      capCtx.moveTo(startX, baseY + cornerDrop(startX));
+      for (let x = startX; x <= endX; x += 2) {
+        const leftT = Math.min(1, (x - startX) / 22);
+        const rightT = Math.min(1, (endX - x) / 22);
+        const shoulder = Math.sin(Math.min(leftT, rightT) * Math.PI * 0.5);
+        const n =
+          Math.sin(x * 0.045) * 1.1 +
+          Math.sin(x * 0.13 + 1.4) * 0.75 +
+          Math.sin(x * 0.31 + 0.7) * 0.55 +
+          Math.cos(x * 0.62) * 0.32;
+        const driftH = Math.max(0.6, (3.8 + n) * shoulder);
+        capCtx.lineTo(x, baseY + cornerDrop(x) - driftH);
+      }
+      for (let x = endX; x >= startX; x -= 4) {
+        capCtx.lineTo(x, baseY + cornerDrop(x) + 0.8);
+      }
+      capCtx.closePath();
+
+      const grad = capCtx.createLinearGradient(0, 2, 0, baseY + 1);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.55, "#eaf2fc");
+      grad.addColorStop(0.85, "#bfd4ec");
+      grad.addColorStop(1, "rgba(145, 175, 210, 0.72)");
+      capCtx.fillStyle = grad;
+      capCtx.fill();
+    }
+
+    // 3. HiDPI Frosted-Ice Corner Texture
+    function drawFrostTexture() {
+      const w = timePill.clientWidth;
+      const h = timePill.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      frostCanvas.width = w * dpr;
+      frostCanvas.height = h * dpr;
+      frostCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      frostCtx.clearRect(0, 0, w, h);
+
+      const rand = mulberry32(7331);
+      const lgL = frostCtx.createRadialGradient(0, h * 0.45, 2, 0, h * 0.45, 96);
+      lgL.addColorStop(0, "rgba(218, 228, 244, 0.13)");
+      lgL.addColorStop(1, "rgba(210, 220, 235, 0)");
+      frostCtx.fillStyle = lgL;
+      frostCtx.fillRect(0, 0, 115, h);
+
+      const lgR = frostCtx.createRadialGradient(w, h * 0.42, 2, w, h * 0.42, 136);
+      lgR.addColorStop(0, "rgba(232, 240, 255, 0.24)");
+      lgR.addColorStop(0.5, "rgba(215, 226, 244, 0.08)");
+      lgR.addColorStop(1, "rgba(215, 226, 244, 0)");
+      frostCtx.fillStyle = lgR;
+      frostCtx.fillRect(w - 155, 0, 155, h);
+
+      const grainCount = Math.floor(w * 4.2);
+      for (let i = 0; i < grainCount; i++) {
+        const zone = rand();
+        let x, y, falloff;
+        if (zone < 0.32) {
+          const dist = Math.pow(rand(), 1.9) * 86;
+          x = dist; y = rand() * h;
+          falloff = Math.pow(1 - dist / 86, 1.5) * 0.88;
+        } else if (zone < 0.88) {
+          const dist = Math.pow(rand(), 1.7) * 124;
+          x = w - dist; y = rand() * h;
+          falloff = Math.pow(1 - dist / 124, 1.35) * 1.18;
+        } else {
+          x = rand() * w; y = Math.pow(rand(), 2.2) * 8;
+          falloff = (1 - y / 8) * 0.45;
+        }
+        const alpha = (0.04 + rand() * 0.25) * falloff;
+        const size = rand() < 0.82 ? 0.9 : 1.4;
+        frostCtx.fillStyle = `rgba(235, 242, 255, ${alpha.toFixed(3)})`;
+        frostCtx.fillRect(x, y, size, size);
+      }
+
+      const drawNeedles = (count, isRight) => {
+        for (let i = 0; i < count; i++) {
+          const dist = Math.pow(rand(), 1.6) * (isRight ? 106 : 68);
+          const x = isRight ? w - dist : dist;
+          const y = rand() * h;
+          const len = 3 + rand() * 14;
+          const angle = (rand() - 0.5) * Math.PI * 0.9 + (isRight ? Math.PI : 0);
+          const falloff = 1 - dist / (isRight ? 106 : 68);
+          const alpha = (0.05 + rand() * 0.17) * falloff * (isRight ? 1.2 : 0.85);
+          frostCtx.beginPath();
+          frostCtx.moveTo(x, y);
+          frostCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+          frostCtx.strokeStyle = `rgba(235, 243, 255, ${alpha.toFixed(3)})`;
+          frostCtx.lineWidth = 0.55 + rand() * 0.35;
+          frostCtx.stroke();
+        }
+      };
+      drawNeedles(105, false);
+      drawNeedles(185, true);
+    }
+
+    // 4. Stars, Calm Snowfall, Shooting Stars, Cursor Constellation Web
+    let stars = [], bgFlakes = [], fgFlakes = [], bursts = [], meteors = [];
+    let nextMeteorTimer = 4.5;
+
+    function initWorld() {
+      const starCount = Math.max(65, Math.floor((W * H) / 9500));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.88,
+        r: Math.random() * 1.1 + 0.3,
+        base: Math.random() * 0.42 + 0.12,
+        phase: Math.random() * Math.PI * 2,
+        spd: Math.random() * 0.55 + 0.2
+      }));
+
+      const bgCount = Math.max(80, Math.floor((W * H) / 7600));
+      bgFlakes = Array.from({ length: bgCount }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.15 + 0.5,
+        vy: Math.random() * 6 + 5.5,
+        vx: (Math.random() - 0.5) * 2.8,
+        swayAmp: Math.random() * 5.5 + 2,
+        swaySpd: Math.random() * 0.5 + 0.25,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.52 + 0.22
+      }));
+
+      const fgCount = Math.max(22, Math.floor(W / 48));
+      fgFlakes = Array.from({ length: fgCount }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.1 + 0.8,
+        vy: Math.random() * 7.5 + 8.5,
+        vx: (Math.random() - 0.5) * 3.5,
+        swayAmp: Math.random() * 7 + 2.5,
+        swaySpd: Math.random() * 0.55 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.42 + 0.30
+      }));
+    }
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [bgCanvas, fgCanvas].forEach((c) => {
+        c.width = W * dpr;
+        c.height = H * dpr;
+      });
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initWorld();
+      drawSnowCap();
+      drawFrostTexture();
+    }
+
+    function spawnMeteor() {
+      const startX = W * (0.2 + Math.random() * 0.65);
+      const startY = H * (0.04 + Math.random() * 0.22);
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const speed = 420 + Math.random() * 220;
+      const angle = dir > 0 ? 0.32 + Math.random() * 0.22 : Math.PI - (0.32 + Math.random() * 0.22);
+      meteors.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0,
+        maxLife: 0.75 + Math.random() * 0.45
+      });
+    }
+
+    function updateFlakes(list, ctx, dt, isFg, pillRect) {
+      for (const f of list) {
+        f.phase += f.swaySpd * dt;
+        let dx = f.vx + Math.sin(f.phase) * f.swayAmp;
+        let dy = f.vy;
+
+        if (pointer.active) {
+          const distX = f.x - pointer.x;
+          const distY = f.y - pointer.y;
+          const distSq = distX * distX + distY * distY;
+          const radius = 125;
+          if (distSq < radius * radius && distSq > 1) {
+            const dist = Math.sqrt(distSq);
+            const force = (1 - dist / radius) * 22;
+            dx += (distX / dist) * force + pointer.vx * 0.18;
+            dy += (distY / dist) * force * 0.3;
+          }
+        }
+
+        f.x += dx * dt;
+        f.y += dy * dt;
+
+        if (f.x < -6) f.x = W + 6;
+        if (f.x > W + 6) f.x = -6;
+
+        if (!isFg && viewMode !== "sky" && pillRect) {
+          if (
+            f.y >= pillRect.top - 4 &&
+            f.y <= pillRect.top + 5 &&
+            f.x >= pillRect.left + 18 &&
+            f.x <= pillRect.right - 18
+          ) {
+            f.y = -5;
+            f.x = Math.random() * W;
+          }
+        }
+
+        if (f.y > H + 6) {
+          f.y = -5;
+          f.x = Math.random() * W;
+        }
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${THEMES[themeIdx].flakeRgb}, ${f.alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+
+    function drawAuroraCurtains(now) {
+      if (!auroraOn || THEMES[themeIdx].id !== "aurora-flow") return;
+      const t = now * 0.001;
+      const baseHue = (t * 22) % 360;
+
+      bgCtx.save();
+      bgCtx.globalCompositeOperation = "screen";
+      bgCtx.filter = "blur(38px)";
+
+      const ribbons = [
+        { yFrac: 0.22, amp: 38, freq: 0.0032, spd: 0.35, height: H * 0.24, hueOff: 0, alpha: 0.26 },
+        { yFrac: 0.31, amp: 46, freq: 0.0025, spd: -0.26, height: H * 0.28, hueOff: 58, alpha: 0.22 },
+        { yFrac: 0.40, amp: 32, freq: 0.0041, spd: 0.22, height: H * 0.22, hueOff: 120, alpha: 0.17 }
+      ];
+
+      for (const r of ribbons) {
+        const hue1 = (baseHue + r.hueOff) % 360;
+        const hue2 = (hue1 + 48) % 360;
+        const centerY = H * r.yFrac;
+
+        const grad = bgCtx.createLinearGradient(0, centerY - r.height * 0.5, W, centerY + r.height * 0.7);
+        grad.addColorStop(0, `hsla(${hue1}, 88%, 56%, 0.02)`);
+        grad.addColorStop(0.25, `hsla(${hue1}, 90%, 58%, ${r.alpha})`);
+        grad.addColorStop(0.65, `hsla(${hue2}, 86%, 55%, ${(r.alpha * 0.85).toFixed(3)})`);
+        grad.addColorStop(1, `hsla(${hue2}, 88%, 52%, 0.02)`);
+
+        bgCtx.beginPath();
+        const step = Math.max(28, Math.floor(W / 32));
+        for (let x = -40; x <= W + 40; x += step) {
+          const wave =
+            Math.sin(x * r.freq + t * r.spd) * r.amp +
+            Math.cos(x * r.freq * 1.7 - t * r.spd * 0.8) * (r.amp * 0.45);
+          const y = centerY + wave;
+          if (x === -40) bgCtx.moveTo(x, y);
+          else bgCtx.lineTo(x, y);
+        }
+        for (let x = W + 40; x >= -40; x -= step) {
+          const wave =
+            Math.sin(x * r.freq + t * r.spd + 0.6) * (r.amp * 0.8) +
+            Math.cos(x * r.freq * 1.4 - t * r.spd * 0.6) * (r.amp * 0.35);
+          bgCtx.lineTo(x, centerY + r.height + wave);
+        }
+        bgCtx.closePath();
+        bgCtx.fillStyle = grad;
+        bgCtx.fill();
+      }
+
+      bgCtx.restore();
+    }
+
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      bgCtx.clearRect(0, 0, W, H);
+      fgCtx.clearRect(0, 0, W, H);
+
+      drawAuroraCurtains(now);
+
+      const nearStars = [];
+      for (const s of stars) {
+        s.phase += s.spd * dt;
+        const a = s.base * (0.45 + 0.55 * Math.sin(s.phase));
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(232, 236, 245, ${a.toFixed(3)})`;
+        bgCtx.fill();
+
+        if (pointer.active) {
+          const dx = s.x - pointer.x;
+          const dy = s.y - pointer.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 145 * 145) nearStars.push({ s, d: Math.sqrt(d2) });
+        }
+      }
+
+      if (nearStars.length > 1) {
+        bgCtx.lineWidth = 0.7;
+        for (let i = 0; i < nearStars.length; i++) {
+          for (let j = i + 1; j < nearStars.length; j++) {
+            const a = nearStars[i].s;
+            const b = nearStars[j].s;
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (dist < 110) {
+              const alpha = (1 - dist / 110) * 0.14;
+              bgCtx.beginPath();
+              bgCtx.moveTo(a.x, a.y);
+              bgCtx.lineTo(b.x, b.y);
+              bgCtx.strokeStyle = `rgba(${THEMES[themeIdx].lineRgb}, ${alpha.toFixed(3)})`;
+              bgCtx.stroke();
+            }
+          }
+        }
+      }
+
+      nextMeteorTimer -= dt;
+      if (nextMeteorTimer <= 0) {
+        spawnMeteor();
+        nextMeteorTimer = 7 + Math.random() * 8;
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.life += dt;
+        if (m.life >= m.maxLife) { meteors.splice(i, 1); continue; }
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        const p = m.life / m.maxLife;
+        const alpha = Math.sin(p * Math.PI) * 0.85;
+        const tailX = m.x - m.vx * 0.14;
+        const tailY = m.y - m.vy * 0.14;
+        const grad = bgCtx.createLinearGradient(m.x, m.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(235, 245, 255, ${alpha.toFixed(3)})`);
+        grad.addColorStop(1, "rgba(147, 197, 253, 0)");
+        bgCtx.beginPath();
+        bgCtx.moveTo(m.x, m.y);
+        bgCtx.lineTo(tailX, tailY);
+        bgCtx.strokeStyle = grad;
+        bgCtx.lineWidth = 1.4;
+        bgCtx.stroke();
+      }
+
+      const pillRect = viewMode === "sky" ? null : timePill.getBoundingClientRect();
+      updateFlakes(bgFlakes, bgCtx, dt, false, pillRect);
+      updateFlakes(fgFlakes, fgCtx, dt, true, pillRect);
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= dt;
+        if (b.life <= 0) { bursts.splice(i, 1); continue; }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vy += 10 * dt;
+        const alpha = (b.life / b.maxLife) * 0.72;
+        fgCtx.beginPath();
+        fgCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        fgCtx.fillStyle = `rgba(235, 244, 255, ${alpha.toFixed(3)})`;
+        fgCtx.fill();
+      }
+
+      pointer.vx *= 0.9;
+      pointer.vy *= 0.9;
+      requestAnimationFrame(tick);
+    }
+
+    resize();
+    requestAnimationFrame(tick);
+    window.addEventListener("resize", resize);
+
+    // Pointer tracking & 1-second cursor auto-hide
+    let hudTimer = null;
+    let cursorHideTimer = null;
+
+    function resetCursorHide() {
+      document.body.classList.remove("cursor-hidden");
+      clearTimeout(cursorHideTimer);
+      cursorHideTimer = setTimeout(() => {
+        document.body.classList.add("cursor-hidden");
+        pointer.active = false;
+      }, 1000);
+    }
+    resetCursorHide();
+
+    window.addEventListener("pointermove", (e) => {
+      pointer.vx = e.clientX - pointer.x;
+      pointer.vy = e.clientY - pointer.y;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+
+      const r = timePill.getBoundingClientRect();
+      timePill.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      timePill.style.setProperty("--my", `${e.clientY - r.top}px`);
+
+      document.body.classList.add("hud-active");
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => document.body.classList.remove("hud-active"), 2400);
+      resetCursorHide();
+    });
+
+    window.addEventListener("pointerdown", resetCursorHide);
+
+    // Click sky for soft snow sparkle
+    document.getElementById("wallpaper").addEventListener("pointerdown", (e) => {
+      if (e.target.closest("#clockShell") || e.target.closest("#hud")) return;
+      for (let i = 0; i < 14; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 8 + Math.random() * 22;
+        bursts.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 8,
+          r: 0.8 + Math.random() * 1.1,
+          life: 1.4 + Math.random() * 0.8,
+          maxLife: 2.2
+        });
+      }
+    });
+
+    // HUD Controls
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        viewMode = btn.dataset.view;
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b === btn));
+        clockShell.classList.toggle("clock-hidden", viewMode === "sky");
+      });
+    });
+
+    const auroraToggle = document.getElementById("auroraToggle");
+    auroraToggle.addEventListener("click", () => {
+      auroraOn = !auroraOn;
+      auroraLayer.classList.toggle("off", !auroraOn);
+      auroraToggle.classList.toggle("active", auroraOn);
+      auroraToggle.textContent = `Aurora: ${auroraOn ? "On" : "Off"}`;
+    });
+
+    // Offline Procedural Winter Wind Audio
+    let audioCtx = null, windGain = null, windOn = false;
+    const soundToggle = document.getElementById("soundToggle");
+    soundToggle.addEventListener("click", () => {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        const bufferSize = audioCtx.sampleRate * 3;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.06;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        src.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 340;
+
+        windGain = audioCtx.createGain();
+        windGain.gain.value = 0.0001;
+
+        src.connect(filter);
+        filter.connect(windGain);
+        windGain.connect(audioCtx.destination);
+        src.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      windOn = !windOn;
+      windGain.gain.setTargetAtTime(windOn ? 0.28 : 0.0001, audioCtx.currentTime, 0.4);
+      soundToggle.classList.toggle("active", windOn);
+      soundToggle.textContent = `Wind Audio: ${windOn ? "On" : "Off"}`;
+    });
+
+    // Chrome 1-Click Fullscreen
+    const fsBtn = document.getElementById("fsBtn");
+    fsBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      fsBtn.textContent = document.fullscreenElement ? "⛶ Exit Full" : "⛶ Fullscreen";
+      fsBtn.classList.toggle("active", Boolean(document.fullscreenElement));
+    });
+
+    // Save standalone HTML file
+    document.getElementById("dlBtn").addEventListener("click", () => {
+      const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cosmic_winter_wallpaper.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>
